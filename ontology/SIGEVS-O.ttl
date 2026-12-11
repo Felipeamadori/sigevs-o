@@ -112,7 +112,7 @@
 :EstabelecimentoNaoCadastrado rdfs:subClassOf :Estabelecimento.
 :Estabelecimento owl:equivalentClass [
   rdf:type owl:Class;
-  owl:unionOf (:EstabelecimentoNaoCadastrado :EstabelecimentoCadastrado)
+  owl:unionOf (:EstabelecimentoCadastrado :EstabelecimentoNaoCadastrado)
 ].
 :visitaConcluida rdfs:domain :PropriedadeEmArea;
     rdf:type owl:DatatypeProperty;
@@ -226,6 +226,11 @@
   owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger;
   owl:onClass :ZonaPorCiclo
 ].
+:ZonaPorCiclo rdfs:subClassOf [
+  rdf:type owl:Restriction;
+  owl:onProperty gufo:mediates;
+  owl:someValuesFrom :AreaOperacional
+].
 :PropriedadeEmArea rdfs:subClassOf [
   rdf:type owl:Restriction;
   owl:onProperty gufo:mediates;
@@ -242,4 +247,14 @@
   owl:onProperty [ owl:inverseOf gufo:mediates ];
   owl:qualifiedCardinality "1"^^xsd:nonNegativeInteger;
   owl:onClass :ZonaControleInvestigacao
+].
+:ZonaControleInvestigacao rdfs:subClassOf [
+  rdf:type owl:Restriction;
+  owl:onProperty gufo:mediates;
+  owl:someValuesFrom :AreaOperacional
+].
+:ZonaPorCiclo rdfs:subClassOf [
+  rdf:type owl:Restriction;
+  owl:onProperty gufo:mediates;
+  owl:someValuesFrom :EquipeCampo
 ].

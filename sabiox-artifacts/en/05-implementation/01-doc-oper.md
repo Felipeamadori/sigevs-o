@@ -46,7 +46,7 @@ In parallel, the conceptual model was translated into the structures of the deco
 
 ## 2. Coded Relations (IMP-RELC)
 
-The model's 31 relations were encoded as `owl:ObjectProperty` (and, in the system, as JPA associations / FKs):
+The model's 32 relations were encoded as `owl:ObjectProperty` (and, in the system, as JPA associations / FKs):
 
 | Relation Type | OWL Encoding | SIGEVS Encoding |
 |-----------------|-----------------|--------------------|
@@ -93,15 +93,15 @@ The model's 25 formal axioms were encoded in two layers:
 | Domain concepts (32 classes + 1 enumeration) | 33 |
 | Defined classes (derived states) | 4 |
 | **Total named classes** | **37** |
-| Object properties | 36 |
+| Object properties | 37 |
 | Datatype properties | 113 |
 | Individuals (enums + type declarations) | 34 |
-| OWL class restrictions | 42 |
+| OWL class restrictions | 44 |
 | Keys (`owl:hasKey`) | 7 |
 | Property chains | 1 |
-| Logical axioms (rdflib script; v.01: 402 — Protégé reported 401) | 421 |
-| Declarations (rdflib script; v.01: 214) | 225 |
-| Total axioms (rdflib script; v.01: 867) | 910 |
+| Logical axioms (rdflib script; v.01: 402 — Protégé reported 401) | 426 |
+| Declarations (rdflib script; v.01: 214) | 226 |
+| Total axioms (rdflib script; v.01: 867) | 918 |
 
 ---
 
@@ -146,6 +146,7 @@ ORDER BY ?nomeEquipe ?nomeMembro
 |---------|------|-------------|
 | v.01 | 15/07/2026 | SIGEVS-O operational ontology encoded in gUFO/OWL and verified |
 | v.02 | 25/11/2026 | Registration phases replacing the TemporaryProperty role; AX-GEO-01 1..4; 24 axioms; 36 named classes; 43 restrictions |
+| v.03 | 01/12/2026 | Zone per Cycle relator also mediates Field Team (R33, `Envolve`); 1..* multiplicities on R21 and R32 so that both relators mediate at least two entities; 32 relations; 37 object properties; 44 restrictions |
 
 ---
 

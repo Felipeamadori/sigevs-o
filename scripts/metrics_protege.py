@@ -13,6 +13,8 @@ Uso:  python metrics_protege.py [arquivo.ttl]
       python metrics_protege.py --git <revisao> [arquivo.ttl]
 """
 import io, os, sys
+
+REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 from rdflib import Graph, Namespace, URIRef, BNode, RDF, RDFS, OWL
 
 OWL = Namespace("http://www.w3.org/2002/07/owl#")
@@ -82,14 +84,14 @@ if __name__ == "__main__":
         rev = args[1]
         arquivo = args[2] if len(args) > 2 else "ontology/SIGEVS-O-complete.ttl"
         conteudo = subprocess.run(
-            ["git", "-C", r"E:\Projetos\sigevs-o", "show", f"{rev}:{arquivo}"],
+            ["git", "-C", REPO_ROOT, "show", f"{rev}:{arquivo}"],
             capture_output=True).stdout.decode("utf-8")
         caminho = os.path.abspath("_metricas_tmp.ttl")
         open(caminho, "w", encoding="utf-8", newline="").write(conteudo)
     else:
         caminho = args[0] if args else "ontology/SIGEVS-O-complete.ttl"
     if not os.path.isabs(caminho):
-        caminho = os.path.abspath(os.path.join(r"E:\Projetos\sigevs-o", caminho))
+        caminho = os.path.abspath(os.path.join(REPO_ROOT, caminho))
     classes_declaradas = {s for s, _, o in g_triples(caminho) if _ is None} if False else None
     l, d, a, i, det = contar(caminho)
     print(f"Arquivo: {caminho}")

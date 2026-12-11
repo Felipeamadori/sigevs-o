@@ -13,7 +13,7 @@ Guards against model drift between the Mermaid sources in
    gUFO types asserted in the ontology.
 3. Generalizations: the ``<|--`` pairs in the model must match the
    ``rdfs:subClassOf`` pairs in the ontology.
-4. Relations: the model must contain the 31 documented relationships.
+4. Relations: the model must contain the 32 documented relationships.
 5. Defined classes (OWL only): Closed Cycle, Completed Area, Visited
    Property, Quarantined Person must NOT appear in the conceptual model.
 
@@ -222,17 +222,17 @@ def main() -> int:
 
     # [4] relations --------------------------------------------------------------
     print("\n[4] Relationships")
-    if len(relations) == 31:
-        print(f"    {len(relations)} relations in the model (expected 31)        [ok]")
+    if len(relations) == 32:
+        print(f"    {len(relations)} relations in the model (expected 32)        [ok]")
     else:
-        failures.append(f"model has {len(relations)} relations, expected 31")
-        print(f"    {len(relations)} relations in the model (expected 31)        [FAIL]")
+        failures.append(f"model has {len(relations)} relations, expected 32")
+        print(f"    {len(relations)} relations in the model (expected 32)        [FAIL]")
 
     owl_obj_props = {local_name(p) for p in graph.subjects(RDF.type, OWL.ObjectProperty)}
-    print(f"    object properties in OWL: {len(owl_obj_props)} (expected 36)        "
-          f"[{'ok' if len(owl_obj_props) == 36 else 'FAIL'}]")
-    if len(owl_obj_props) != 36:
-        failures.append(f"OWL has {len(owl_obj_props)} object properties, expected 36")
+    print(f"    object properties in OWL: {len(owl_obj_props)} (expected 37)        "
+          f"[{'ok' if len(owl_obj_props) == 37 else 'FAIL'}]")
+    if len(owl_obj_props) != 37:
+        failures.append(f"OWL has {len(owl_obj_props)} object properties, expected 37")
 
     # [5] attribute drift -----------------------------------------------------
     print("\n[5] Visit-completion attribute")

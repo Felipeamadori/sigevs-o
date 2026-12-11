@@ -46,7 +46,7 @@ Em paralelo, o modelo conceitual foi traduzido para as estruturas do sistema des
 
 ## 2. Coded Relations (IMP-RELC)
 
-As 31 relações do modelo foram codificadas como `owl:ObjectProperty` (e, no sistema, como associações JPA / FKs):
+As 32 relações do modelo foram codificadas como `owl:ObjectProperty` (e, no sistema, como associações JPA / FKs):
 
 | Tipo de Relação | Codificação OWL | Codificação SIGEVS |
 |-----------------|-----------------|--------------------|
@@ -93,15 +93,15 @@ Os 25 axiomas formais do modelo foram codificados em duas camadas:
 | Conceitos de domínio (32 classes + 1 enumeração) | 33 |
 | Classes definidas (estados derivados) | 4 |
 | **Total de classes nomeadas** | **37** |
-| Propriedades de objeto | 36 |
+| Propriedades de objeto | 37 |
 | Propriedades de dados | 113 |
 | Indivíduos (enums + declarações de tipo) | 34 |
-| Restrições de classe OWL | 42 |
+| Restrições de classe OWL | 44 |
 | Chaves (`owl:hasKey`) | 7 |
 | Cadeias de propriedades | 1 |
-| Axiomas lógicos (script rdflib; v.01: 402 — Protégé reportou 401) | 421 |
-| Declarações (script rdflib; v.01: 214) | 225 |
-| Axiomas totais (script rdflib; v.01: 867) | 910 |
+| Axiomas lógicos (script rdflib; v.01: 402 — Protégé reportou 401) | 426 |
+| Declarações (script rdflib; v.01: 214) | 226 |
+| Axiomas totais (script rdflib; v.01: 867) | 918 |
 
 ---
 
@@ -146,6 +146,7 @@ ORDER BY ?nomeEquipe ?nomeMembro
 |---------|------|-------------|
 | v.01 | 15/07/2026 | Ontologia operacional SIGEVS-O codificada em gUFO/OWL e verificada |
 | v.02 | 25/11/2026 | Fases de cadastro no lugar do papel Propriedade Temporária; AX-GEO-01 1..4; 24 axiomas; 36 classes nomeadas; 43 restrições |
+| v.03 | 01/12/2026 | Relator Zona por Ciclo passa a mediar também Equipe de Campo (R33, `Envolve`); multiplicidades 1..* em R21 e R32 para que ambos os relators medeiem ao menos duas entidades; 32 relações; 37 object properties; 44 restrições |
 
 ---
 

@@ -137,7 +137,7 @@
 | `AlvoInvestigacao` | `ZonaControleInvestigacao` | Association | 1 → 0..3 | Define (até três zonas concêntricas, AX-GEO-01) |
 | `MovimentacaoAnimal` | `Estabelecimento` (origem) | Association | * → 1 | Origem |
 | `MovimentacaoAnimal` | `Estabelecimento` (destino) | Association | * → 1 | Destino |
-| `ZonaControleInvestigacao` | `AreaOperacional` | Association | 1 → * | Delimita (cruzamento: Investigação → Resposta) |
+| `ZonaControleInvestigacao` | `AreaOperacional` | Association | 1 → 1..* | Delimita (cruzamento: Investigação → Resposta) |
 
 
 ---
@@ -234,7 +234,8 @@
 | `EquipeCampo` | `Veiculo` | Association | 1 → * | Utiliza |
 | `EquipeCampo` | `BarreiraSanitaria` | Association | 1 → * | Opera |
 | `MembroEquipe` | `Funcao` | Association | * → 1 | Desempenha |
-| `AreaOperacional` | `ZonaPorCiclo` | Association | * → 1 | Pertence a |
+| `AreaOperacional` | `ZonaPorCiclo` | Association | 1..* → 1 | Pertence a |
+| `ZonaPorCiclo` | `EquipeCampo` | Mediation | * → 1..* | Envolve (equipes alocadas às áreas da zona naquele ciclo) |
 | `AreaOperacional` | `PropriedadeEmArea` | Association | 1 → * | Contém |
 | `PropriedadeEmArea` | `Estabelecimento` | Association | * → 1 | Refere-se a |
 | `PessoaConvocada` | `Funcao` | Association | * → 1 | Desempenha |

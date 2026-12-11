@@ -75,11 +75,12 @@ classDiagram
     MembroEquipe "*" --> "1" FuncaoEmEquipe : desempenha
     PessoaConvocada "*" --> "1" FuncaoEmEquipe : desempenha
     PessoaConvocada "0..1" --> "1" MembroEquipe : alocado como
-    AreaOperacional "*" --> "1" ZonaPorCiclo : «mediation» pertence a
+    AreaOperacional "1..*" --> "1" ZonaPorCiclo : «mediation» pertence a
+    ZonaPorCiclo "*" --> "1..*" EquipeCampo : «mediation» envolve
     AreaOperacional "1" --> "*" PropriedadeEmArea : «mediation» contém
     PropriedadeEmArea "*" --> "1" PropriedadeInspecionada : «mediation» refere-se a
     RastreamentoGPS "*" --> "1" Veiculo : rastreia
-    ZonaControle "1" --> "*" AreaOperacional : «mediation» delimita
+    ZonaControle "1" --> "1..*" AreaOperacional : «mediation» delimita
     Pessoa <|-- MembroEquipe
     Pessoa <|-- PessoaConvocada
 

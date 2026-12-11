@@ -137,7 +137,7 @@
 | `InvestigationTarget` | `InvestigationControlZone` | Association | 1 → 0..3 | Defines (up to three concentric zones, AX-GEO-01) |
 | `AnimalMovement` | `Establishment` (origin) | Association | * → 1 | Origin |
 | `AnimalMovement` | `Establishment` (destination) | Association | * → 1 | Destination |
-| `InvestigationControlZone` | `OperationalArea` | Association | 1 → * | Delimits (crossing: Investigation → Response) |
+| `InvestigationControlZone` | `OperationalArea` | Association | 1 → 1..* | Delimits (crossing: Investigation → Response) |
 
 
 ---
@@ -234,7 +234,8 @@
 | `FieldTeam` | `Vehicle` | Association | 1 → * | Uses |
 | `FieldTeam` | `SanitaryBarrier` | Association | 1 → * | Operates |
 | `TeamMember` | `Function` | Association | * → 1 | Performs |
-| `OperationalArea` | `ZonePerCycle` | Association | * → 1 | Belongs to |
+| `OperationalArea` | `ZonePerCycle` | Association | 1..* → 1 | Belongs to |
+| `ZonePerCycle` | `FieldTeam` | Mediation | * → 1..* | Involves (teams allocated to the zone's areas in that cycle) |
 | `OperationalArea` | `PropertyInArea` | Association | 1 → * | Contains |
 | `PropertyInArea` | `Establishment` | Association | * → 1 | Refers to |
 | `ConvokedPerson` | `Function` | Association | * → 1 | Performs |

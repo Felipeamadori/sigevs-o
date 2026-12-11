@@ -177,6 +177,7 @@ ex:Ciclo2 a sigevs:CicloVigilancia ;
 
 ex:ZonaCiclo1 a sigevs:ZonaPorCiclo ;
     sigevs:zonaFechada true ;
+    sigevs:Envolve ex:EquipeA, ex:EquipeB ;
     sigevs:dataInicioZona "2025-05-16"^^xsd:date ;
     sigevs:dataFimZona "2025-05-18"^^xsd:date ;
     sigevs:zonaDoCiclo ex:Ciclo1 .

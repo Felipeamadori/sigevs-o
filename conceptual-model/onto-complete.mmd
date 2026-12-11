@@ -133,11 +133,12 @@ classDiagram
     TeamMember "*" --> "1" TeamFunction : performs
     SummonedPerson "*" --> "1" TeamFunction : performs
     SummonedPerson "0..1" --> "1" TeamMember : allocatedAs
-    OperationalArea "*" --> "1" ZonePerCycle : «mediation» belongsTo
+    OperationalArea "1..*" --> "1" ZonePerCycle : «mediation» belongsTo
+    ZonePerCycle "*" --> "1..*" FieldTeam : «mediation» involves
     OperationalArea "1" --> "*" PropertyInArea : «mediation» contains
     PropertyInArea "*" --> "1" InspectedEstablishment : «mediation» refersTo
     GPSTracking "*" --> "1" Vehicle : tracks
-    ControlZone "1" --> "*" OperationalArea : «mediation» delimits
+    ControlZone "1" --> "1..*" OperationalArea : «mediation» delimits
     Person <|-- TeamMember
     Person <|-- SummonedPerson
 

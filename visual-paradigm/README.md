@@ -6,7 +6,7 @@ OntoUML conceptual model project for SIGEVS-O.
 
 | File | Description |
 |------|-------------|
-| `SIGEVS-O.vpp` | Visual Paradigm project file (final model: 33 elements, 31 relations, 10 generalizations, 1 generalization set) |
+| `SIGEVS-O.vpp` | Visual Paradigm project file (final model: 33 elements, 32 relations, 10 generalizations, 1 generalization set) |
 | `SIGEVS-O.json` | ontouml-schema serialization exported by the OntoUML plugin |
 | `SIGEVS-O - Modelo completo.jpg` | Exported complete model image (older layout) |
 

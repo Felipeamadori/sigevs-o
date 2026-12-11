@@ -634,11 +634,6 @@ ex:CarlosSouza a sigevs:MembroEquipe,
     sigevs:keycloakSubjectId "kc-003" ;
     sigevs:nomePessoa "Carlos Souza" .
 
-ex:EquipeB a sigevs:EquipeCampo ;
-    sigevs:CompostaPor ex:CarlosSouza ;
-    sigevs:equipeAlocadaEm ex:Ciclo1 ;
-    sigevs:nomeEquipe "Equipe B" .
-
 ex:EstabelecimentoFoco a sigevs:Estabelecimento,
         sigevs:EstabelecimentoCadastrado,
         sigevs:PropriedadeInspecionada ;
@@ -757,6 +752,12 @@ sigevs:Convoca a owl:ObjectProperty ;
         "Convoca"@pt ;
     rdfs:domain sigevs:PessoaConvocada ;
     rdfs:range sigevs:RespostaSanitaria .
+
+sigevs:Envolve a owl:ObjectProperty ;
+    rdfs:label "involves"@en,
+        "Envolve"@pt ;
+    rdfs:domain sigevs:ZonaPorCiclo ;
+    rdfs:range sigevs:EquipeCampo .
 
 sigevs:Possui a owl:ObjectProperty ;
     rdfs:label "has cycle"@en,
@@ -905,11 +906,10 @@ ex:AreaA a sigevs:AreaOperacional ;
     sigevs:areaDaEquipe ex:EquipeA ;
     sigevs:nomeArea "Area A" .
 
-ex:EquipeA a sigevs:EquipeCampo ;
-    sigevs:CompostaPor ex:AnaPereira,
-        ex:JoaoSilva ;
+ex:EquipeB a sigevs:EquipeCampo ;
+    sigevs:CompostaPor ex:CarlosSouza ;
     sigevs:equipeAlocadaEm ex:Ciclo1 ;
-    sigevs:nomeEquipe "Equipe A" .
+    sigevs:nomeEquipe "Equipe B" .
 
 ex:PIA1 a sigevs:PropriedadeEmArea ;
     sigevs:RefereSeA ex:EstabelecimentoFoco ;
@@ -917,6 +917,8 @@ ex:PIA1 a sigevs:PropriedadeEmArea ;
     sigevs:visitaConcluida true .
 
 ex:ZonaCiclo1 a sigevs:ZonaPorCiclo ;
+    sigevs:Envolve ex:EquipeA,
+        ex:EquipeB ;
     sigevs:zonaDoCiclo ex:Ciclo1 ;
     sigevs:zonaFechada true .
 
@@ -933,12 +935,6 @@ sigevs:Funcao a <http://purl.org/nemo/gufo#Kind>,
     rdfs:label "Function"@en,
         "Funcao"@pt ;
     rdfs:subClassOf <http://purl.org/nemo/gufo#FunctionalComplex> .
-
-sigevs:PertenceA a owl:ObjectProperty ;
-    rdfs:label "belongs to"@en,
-        "Pertence a"@pt ;
-    rdfs:domain sigevs:AreaOperacional ;
-    rdfs:range sigevs:ZonaPorCiclo .
 
 sigevs:Tem a owl:ObjectProperty ;
     rdfs:label "has command post"@en,
@@ -1016,6 +1012,12 @@ ex:Ciclo1 a sigevs:CicloVigilancia ;
     sigevs:inicioCiclo "2025-05-16T07:00:00"^^xsd:dateTime ;
     sigevs:numeroCiclo 1 .
 
+ex:EquipeA a sigevs:EquipeCampo ;
+    sigevs:CompostaPor ex:AnaPereira,
+        ex:JoaoSilva ;
+    sigevs:equipeAlocadaEm ex:Ciclo1 ;
+    sigevs:nomeEquipe "Equipe A" .
+
 ex:RespostaMontenegro a sigevs:RespostaSanitaria ;
     sigevs:BaseadaEm ex:AnaliseHPAI ;
     sigevs:Tem ex:PostoComando1 ;
@@ -1042,6 +1044,12 @@ sigevs:Frigorifico a <http://purl.org/nemo/gufo#SubKind>,
     rdfs:label "Slaughterhouse"@en,
         "Frigorifico"@pt ;
     rdfs:subClassOf sigevs:Estabelecimento .
+
+sigevs:PertenceA a owl:ObjectProperty ;
+    rdfs:label "belongs to"@en,
+        "Pertence a"@pt ;
+    rdfs:domain sigevs:AreaOperacional ;
+    rdfs:range sigevs:ZonaPorCiclo .
 
 sigevs:keycloakSubjectId a owl:DatatypeProperty ;
     rdfs:label "Keycloak subject id"@en ;
@@ -1200,14 +1208,6 @@ sigevs:Veiculo a <http://purl.org/nemo/gufo#Kind>,
         "Veiculo"@pt ;
     rdfs:subClassOf <http://purl.org/nemo/gufo#FunctionalComplex> .
 
-sigevs:ZonaPorCiclo a owl:Class ;
-    rdfs:label "Zone per Cycle"@en,
-        "Zona por Ciclo"@pt ;
-    rdfs:subClassOf [ a owl:Restriction ;
-            owl:cardinality 1 ;
-            owl:onProperty sigevs:zonaFechada ],
-        <http://purl.org/nemo/gufo#Relator> .
-
 sigevs:AlvoInvestigacao a <http://purl.org/nemo/gufo#Role>,
         owl:Class,
         owl:NamedIndividual ;
@@ -1251,6 +1251,20 @@ sigevs:PropriedadeEmArea a owl:Class ;
         [ a owl:Restriction ;
             owl:cardinality 1 ;
             owl:onProperty sigevs:visitaConcluida ],
+        <http://purl.org/nemo/gufo#Relator> .
+
+sigevs:ZonaPorCiclo a owl:Class ;
+    rdfs:label "Zone per Cycle"@en,
+        "Zona por Ciclo"@pt ;
+    rdfs:subClassOf [ a owl:Restriction ;
+            owl:cardinality 1 ;
+            owl:onProperty sigevs:zonaFechada ],
+        [ a owl:Restriction ;
+            owl:minCardinality 1 ;
+            owl:onProperty [ owl:inverseOf sigevs:PertenceA ] ],
+        [ a owl:Restriction ;
+            owl:minCardinality 1 ;
+            owl:onProperty sigevs:Envolve ],
         <http://purl.org/nemo/gufo#Relator> .
 
 sigevs:AreaOperacional a <http://purl.org/nemo/gufo#Kind>,

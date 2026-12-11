@@ -44,7 +44,7 @@ python scripts/validate_cqs.py
 Validação estrutural do TBox (sem ABox, sem Java):
 
 - Métricas do inventário: 33 conceitos de domínio (32 classes + a enumeração
-  `CategoriaEspecie`), 4 classes definidas (37 nomeadas), 36 object
+  `CategoriaEspecie`), 4 classes definidas (37 nomeadas), 37 object
   properties, 113 datatype properties;
 - Conformidade gUFO: cada classe com o estereótipo documentado (Kind,
   SubKind, Role, EventType, Relator, Collective, AbstractIndividualType);
@@ -65,7 +65,7 @@ fonte da verdade) e a ontologia OWL, detectando desvios:
   nomes em português da OWL);
 - estereótipos do modelo correspondem aos tipos gUFO;
 - as 10 generalizações do modelo correspondem aos pares `rdfs:subClassOf`;
-- as 31 relações do modelo presentes, 36 object properties na OWL;
+- as 32 relações do modelo presentes, 37 object properties na OWL;
 - `visitaConcluida` é datatype property de `PropriedadeEmArea`;
 - classes definidas existem apenas na OWL (não no modelo conceitual).
 

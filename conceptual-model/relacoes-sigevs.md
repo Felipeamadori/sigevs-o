@@ -53,7 +53,7 @@ Nota: PropriedadeInspecionada é o papel contingente de Estabelecimento criado
 na refatoração parcial do anti-padrão RelRig — a mediação R23 da Propriedade
 em Área passou a apontar para o papel, e não mais para o Kind.
 
-# Relacionamentos (31)
+# Relacionamentos (32)
 
 | # | Source | Target | Estereótipo | Source Card | Target Card | Nome |
 |---|--------|--------|------------|-------------|-------------|------|
@@ -79,7 +79,7 @@ em Área passou a apontar para o papel, e não mais para o Kind.
 | R19 | EquipeCampo | BarreiraSanitaria | — | 1 | * | Opera |
 | - | ~~R20~~ | ~~MembroEquipe → Pessoa~~ | ~~«material»~~ | ~~*~~ | ~~1~~ | ~~substituído por generalização~~ |
 | R20 | MembroEquipe | Funcao | — | * | 1 | Desempenha |
-| R21 | AreaOperacional | ZonaPorCiclo | «mediation» | * | 1 | Pertence a |
+| R21 | AreaOperacional | ZonaPorCiclo | «mediation» | 1..* | 1 | Pertence a (toda zona por ciclo tem ao menos uma área ao final da configuração) |
 | R22 | AreaOperacional | PropriedadeEmArea | «mediation» | 1 | * | Contém |
 | R23 | PropriedadeEmArea | PropriedadeInspecionada | «mediation» | * | 1 | Refere-se a |
 | - | ~~R24~~ | ~~PropriedadeEmArea → AreaOperacional~~ | ~~—~~ | ~~*~~ | ~~1~~ | ~~Está em (duplicata de R22)~~ |
@@ -93,4 +93,5 @@ em Área passou a apontar para o papel, e não mais para o Kind.
 | R29 | Estabelecimento | EspecieAnimal | — | * | * | |
 | R30 | EspecieAnimal | CategoriaEspecie | — | * | 1 | |
 | R31 | RastreamentoGPS | Veiculo | — | * | 1 | |
-| R32 | ZonaControleInvestigacao | AreaOperacional | «mediation» | 1 | * | Delimita |
+| R32 | ZonaControleInvestigacao | AreaOperacional | «mediation» | 1 | 1..* | Delimita (toda zona de controle tem ao menos uma área ao final da configuração) |
+| R33 | ZonaPorCiclo | EquipeCampo | «mediation» | * | 1..* | Envolve (equipes alocadas às áreas da zona naquele ciclo; segunda entidade mediada do Relator) |

@@ -5,7 +5,7 @@ Checks the gUFO/OWL artefact against the metrics and modelling rules reported
 in the papers and in ``ontology/README``:
 
 1. Inventory metrics: 33 domain concepts (32 classes + the SpeciesCategory
-   enumeration), 4 defined classes (37 named classes), 36 object properties,
+   enumeration), 4 defined classes (37 named classes), 37 object properties,
    113 datatype properties.
 2. gUFO conformance: every domain class carries exactly one gUFO type
    (Kind/SubKind/Role/EventType/Relator/Collective/AbstractIndividualType);
@@ -119,7 +119,7 @@ def check_metrics(g: Graph, failures: list[str]) -> None:
         ("domain concepts (classes + enumeration)", len(domain_classes), 33),
         ("defined classes", len(defined_classes), 4),
         ("named classes", len(named_sigevs), 37),
-        ("object properties", len(obj_props), 36),
+        ("object properties", len(obj_props), 37),
         ("datatype properties", len(data_props), 113),
     ]
     for label, actual, expected in checks:
@@ -208,7 +208,7 @@ def check_properties(g: Graph, failures: list[str]) -> None:
                             f"domain={local_name(domain) if domain else None}, "
                             f"range={local_name(range_) if range_ else None}")
     print(f"    object properties with declared sigevs: domain and range: "
-          f"{36 - problems}/36 [{'ok' if problems == 0 else 'FAIL'}]")
+          f"{len(set(g.subjects(RDF.type, OWL.ObjectProperty))) - problems}/{len(set(g.subjects(RDF.type, OWL.ObjectProperty)))} [{'ok' if problems == 0 else 'FAIL'}]")
 
     no_domain = [local_name(p) for p in g.subjects(RDF.type, OWL.DatatypeProperty)
                  if g.value(p, RDFS.domain) is None]

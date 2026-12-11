@@ -133,6 +133,7 @@ ex:Ciclo1 a sigevs:CicloVigilancia ;
 
 ex:ZonaCiclo1 a sigevs:ZonaPorCiclo ;
     sigevs:zonaFechada true ;
+    sigevs:Envolve ex:EquipeA, ex:EquipeB ;
     sigevs:zonaDoCiclo ex:Ciclo1 .
 
 ex:EquipeA a sigevs:EquipeCampo ;

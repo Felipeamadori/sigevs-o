@@ -297,6 +297,12 @@
     rdfs:range :ZonaPorCiclo ;
     rdfs:label "belongs to"@en, "Pertence a"@pt .
 
+# R33: the Zone per Cycle relator also mediates the field teams allocated to its areas
+:Envolve a owl:ObjectProperty ;
+    rdfs:domain :ZonaPorCiclo ;
+    rdfs:range :EquipeCampo ;
+    rdfs:label "involves"@en, "Envolve"@pt .
+
 :Contem a owl:ObjectProperty ;
     rdfs:domain :AreaOperacional ;
     rdfs:range :PropriedadeEmArea ;
@@ -1257,6 +1263,19 @@
     owl:onProperty :zonaFechada ;
     owl:cardinality 1
 ] .
+
+# R21/R33: a Zone per Cycle mediates at least one operational area and at least one field team
+# (a relator must mediate at least two entities; a zone without areas is an incomplete configuration)
+:ZonaPorCiclo rdfs:subClassOf [
+    a owl:Restriction ;
+    owl:onProperty [ owl:inverseOf :PertenceA ] ;
+    owl:minCardinality 1
+] ;
+    rdfs:subClassOf [
+        a owl:Restriction ;
+        owl:onProperty :Envolve ;
+        owl:minCardinality 1
+    ] .
 
 # Attribute cardinality (persisted state, implementation-level): visit status
 :PropriedadeEmArea rdfs:subClassOf [
