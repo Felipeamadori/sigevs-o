@@ -7,6 +7,14 @@ import br.com.pdsars.sigevs.dto.ResponseVehicleDTO;
 import br.com.pdsars.sigevs.dto.ResponseAreaDTO;
 import br.com.pdsars.sigevs.dto.ResponseConvokedUsersDTO;
 import br.com.pdsars.sigevs.dto.TeamTrackingDTO;
+import br.com.pdsars.sigevs.dto.AreaPremiseDTO;
+import br.com.pdsars.sigevs.dto.ResponseTeamDTO;
+import br.com.pdsars.sigevs.dto.TeamMemberDTO;
+import br.com.pdsars.sigevs.mappers.AreaPremiseMapper;
+import br.com.pdsars.sigevs.mappers.ResponseTeamMapper;
+import br.com.pdsars.sigevs.mappers.TeamMemberMapper;
+import br.com.pdsars.sigevs.model.registration.Endereco;
+import br.com.pdsars.sigevs.model.registration.Estabelecimento;
 import br.com.pdsars.sigevs.enums.ResponseBarrierRole;
 import br.com.pdsars.sigevs.enums.ResponseBarrierType;
 import br.com.pdsars.sigevs.exception.UnprocessableEntityException;
@@ -43,8 +51,9 @@ import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for the Sanitary Response subdomain competency questions
- * (CQ-RES-01..14). One test per competency question; all collaborators are
- * mocked (no database).
+ * (CQ-RES-01..14). One test per competency question; repositories and external services are
+ * mocked (no database); mappers are the real ones wherever the answer depends
+ * on what they expose.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -62,24 +71,16 @@ class ResponseCompetencyQuestionsTest {
     @Mock private AffectedAreaRepository affectedAreaRepository;
 
     @Mock private ResponseBarrierRepository responseBarrierRepository;
-    @Mock private ResponseBarrierMapper responseBarrierMapper;
     @Mock private ResponseVehicleRepository responseVehicleRepository;
     @Mock private ResponseVehicleMapper responseVehicleMapper;
     @Mock private ResponseCommandPostRepository responseCommandPostRepository;
-    @Mock private ResponseCommandPostMapper responseCommandPostMapper;
     @Mock private TeamTrackingRepository teamTrackingRepository;
     @Mock private TeamTrackingMapper teamTrackingMapper;
-    @Mock private ResponseAreaMapper responseAreaMapper;
     @Mock private ResponseConvokedUsersRepository responseConvokedUsersRepository;
     @Mock private br.com.pdsars.sigevs.service.registration.UsuarioService usuarioService;
 
     @InjectMocks private ResponseSurveillanceCycleService cycleService;
-    @InjectMocks private ResponseBarrierService barrierService;
     @InjectMocks private ResponseVehicleService vehicleService;
-    @InjectMocks private ResponseCommandPostService commandPostService;
-    @InjectMocks private TeamTrackingService teamTrackingService;
-    @InjectMocks private ResponseAreaService areaService;
-    @InjectMocks private EventActionsService eventActionsService;
 
     private final ResponseConvokedUsersMapper convokedMapper = new ResponseConvokedUsersMapper();
     private ResponseConvokedUsersService convokedService;
@@ -117,43 +118,132 @@ class ResponseCompetencyQuestionsTest {
         assertEquals(2, cycles.get(1).getCycleNumber());
     }
 
+    // ---- real mappers: the assertions check what the service actually exposes ----
+
+    private final TeamMemberMapper teamMemberMapper = new TeamMemberMapper();
+    private final ResponseBarrierMapper realBarrierMapper = new ResponseBarrierMapper();
+    private final ResponseAreaMapper realAreaMapper = new ResponseAreaMapper(new AreaPremiseMapper());
+
+    private ResponseTeamService teamService() {
+        return new ResponseTeamService(responseTeamRepository, sanitaryEventResponseRepository,
+                mock(TeamTypeRepository.class), mock(ResponseRolesRepository.class),
+                mock(UsuarioRepository.class), new ResponseTeamMapper(teamMemberMapper), teamMemberMapper,
+                sysEventLoggerService, responseAreaRepository, responseBarrierRepository,
+                responseVehicleRepository, responseSurveillanceCycleRepository);
+    }
+
+    private ResponseBarrierService realBarrierService() {
+        return new ResponseBarrierService(responseBarrierRepository, responseTeamRepository,
+                responseSurveillanceCycleRepository, realBarrierMapper, sysEventLoggerService);
+    }
+
+    private ResponseAreaService realAreaService() {
+        return new ResponseAreaService(responseAreaRepository, responseTeamRepository,
+                mock(br.com.pdsars.sigevs.repository.registration.EstabelecimentoRepository.class),
+                realAreaMapper, sysEventLoggerService, premiseSubmissionRepository,
+                surveillanceCycleZoneRepository);
+    }
+
+    private static ResponseSurveillanceCycle cycle(int number) {
+        ResponseSurveillanceCycle cycle = new ResponseSurveillanceCycle();
+        cycle.setCycleNumber(number);
+        return cycle;
+    }
+
+    private static ResponseTeam team(String name, ResponseSurveillanceCycle cycle) {
+        TeamType type = new TeamType();
+        type.setTypeName("VIGILANCIA");
+        ResponseTeam team = new ResponseTeam();
+        team.setTeamName(name);
+        team.setIsActive(true);
+        team.setTeamType(type);
+        team.setResponseSurveillanceCycle(cycle);
+        return team;
+    }
+
+    private static ResponseBarrier barrier(String name, ResponseSurveillanceCycle cycle) {
+        ResponseBarrier barrier = new ResponseBarrier();
+        barrier.setBarrierName(name);
+        barrier.setType(ResponseBarrierType.FIXED);
+        barrier.setRole(ResponseBarrierRole.SANITARY);
+        barrier.setSurveillanceCycle(cycle);
+        return barrier;
+    }
+
+    private static AreaPremise areaPremise(String code, boolean completed) {
+        Estabelecimento premise = new Estabelecimento();
+        premise.setCodigoEstabelecimento(code);
+        premise.setNomeEstabelecimento("Granja " + code);
+        premise.setEndereco(new Endereco());
+        AreaPremise areaPremise = new AreaPremise();
+        areaPremise.setPremise(premise);
+        areaPremise.setIsCompleted(completed);
+        return areaPremise;
+    }
+
     @Test
     @DisplayName("CQ-RES-02 — Quais equipes estão alocadas em cada ciclo de vigilância?")
     void cqRes02() {
-        ResponseSurveillanceCycle cycle = new ResponseSurveillanceCycle();
-        ResponseTeam team = new ResponseTeam();
-        team.setTeamName("Equipe A");
-        team.setResponseSurveillanceCycle(cycle);
+        UUID uuid = UUID.randomUUID();
+        when(responseTeamRepository.findAllByFocusResponseUuid(uuid)).thenReturn(List.of(
+                team("Equipe A", cycle(1)), team("Equipe B", cycle(1)), team("Equipe A", cycle(2))));
 
-        assertSame(cycle, team.getResponseSurveillanceCycle());
-        assertEquals("Equipe A", team.getTeamName());
+        List<ResponseTeamDTO> teams = teamService().findByFocusResponseUuid(uuid);
+
+        assertEquals(List.of(1, 1, 2), teams.stream().map(ResponseTeamDTO::getCycleNumber).toList(),
+                "each team is reported with the cycle it is allocated to");
+        assertEquals("EQUIPE A - CICLO 2", teams.get(2).getTeamNameCycle(),
+                "the same team name in another cycle is a different allocation");
     }
 
     @Test
     @DisplayName("CQ-RES-03 — Quais profissionais compõem cada equipe e qual sua função?")
     void cqRes03() {
-        ResponseTeam team = new ResponseTeam();
-        TeamMember member = new TeamMember();
-        Usuario user = new Usuario();
-        user.setNome("Joao Silva");
-        member.setUser(user);
-        team.addTeamMember(member);
+        UUID uuid = UUID.randomUUID();
+        ResponseTeam team = team("Equipe A", cycle(1));
+        team.addTeamMember(member(1, "Joao Silva", "COORDENADOR"));
+        team.addTeamMember(member(2, "Ana Lima", "VETERINARIO"));
+        when(responseTeamRepository.findAllByFocusResponseUuid(uuid)).thenReturn(List.of(team));
 
-        assertEquals(1, team.getTeamMembers().size());
-        assertSame(team, member.getTeam());
-        assertEquals("Joao Silva", team.getTeamMembers().get(0).getUser().getNome());
+        List<TeamMemberDTO> members = teamService().findByFocusResponseUuid(uuid).get(0).getTeamMembers();
+
+        assertEquals(List.of("Joao Silva", "Ana Lima"), members.stream().map(TeamMemberDTO::getUserName).toList());
+        assertEquals(List.of("COORDENADOR", "VETERINARIO"), members.stream().map(TeamMemberDTO::getRoleName).toList(),
+                "each member carries the role played in the team");
+    }
+
+    private static TeamMember member(int userId, String name, String role) {
+        Usuario user = new Usuario();
+        user.setIdUsuario(userId);
+        user.setNome(name);
+        ResponseRoles responseRole = new ResponseRoles();
+        responseRole.setRoleName(role);
+        TeamMember member = new TeamMember();
+        member.setUser(user);
+        member.setRole(responseRole);
+        member.setIsActive(true);
+        return member;
     }
 
     @Test
-    @DisplayName("CQ-RES-04 — Uma barreira pertence a um ciclo por vez (novas barreiras por ciclo)")
+    @DisplayName("CQ-RES-04 — Uma barreira sanitária pode estar ativa em vários ciclos ao mesmo tempo?")
     void cqRes04() {
-        ResponseSurveillanceCycle cycle = new ResponseSurveillanceCycle();
-        ResponseBarrier barrier = new ResponseBarrier();
-        barrier.setBarrierName("Barreira BR-287");
-        barrier.setSurveillanceCycle(cycle);
+        // structural: a barrier record has a single cycle reference
+        long cycleFields = java.util.Arrays.stream(ResponseBarrier.class.getDeclaredFields())
+                .map(Field::getType)
+                .filter(type -> type == ResponseSurveillanceCycle.class)
+                .count();
+        assertEquals(1, cycleFields, "ResponseBarrier references exactly one cycle");
 
-        assertSame(cycle, barrier.getSurveillanceCycle(),
-                "each cycle gets its own barrier records (no cross-cycle sharing)");
+        // behavioural: the per-cycle query returns that cycle's barriers only
+        when(responseBarrierRepository.findBySurveillanceCycleId(20L))
+                .thenReturn(List.of(barrier("Barreira BR-287", cycle(2)), barrier("Barreira RS-124", cycle(2))));
+
+        List<ResponseBarrierDTO> barriers = realBarrierService().findBySurveillanceCycleId(20L);
+
+        assertEquals(List.of("Barreira BR-287", "Barreira RS-124"),
+                barriers.stream().map(ResponseBarrierDTO::getBarrierName).toList());
+        assertTrue(barriers.stream().allMatch(b -> b.getCycleNumber() == 2));
     }
 
     @Test
@@ -201,43 +291,45 @@ class ResponseCompetencyQuestionsTest {
     @Test
     @DisplayName("CQ-RES-08 — Quais áreas operacionais foram atribuídas a cada equipe?")
     void cqRes08() {
-        when(responseAreaRepository.findByTeamId(1L)).thenReturn(List.of(new ResponseArea(), new ResponseArea()));
-        when(responseAreaMapper.toDTO(any(ResponseArea.class))).thenReturn(new ResponseAreaDTO());
+        ResponseArea north = new ResponseArea();
+        north.setAreaName("Setor Norte");
+        ResponseArea south = new ResponseArea();
+        south.setAreaName("Setor Sul");
+        when(responseAreaRepository.findByTeamId(1L)).thenReturn(List.of(north, south));
 
-        List<ResponseAreaDTO> areas = areaService.findByTeamId(1L);
+        List<ResponseAreaDTO> areas = realAreaService().findByTeamId(1L);
 
-        assertEquals(2, areas.size());
+        assertEquals(List.of("Setor Norte", "Setor Sul"), areas.stream().map(ResponseAreaDTO::getAreaName).toList());
+        verify(responseAreaRepository).findByTeamId(1L);
     }
 
     @Test
     @DisplayName("CQ-RES-09 — Quais barreiras sanitárias estão ativas em uma resposta?")
     void cqRes09() {
         UUID uuid = UUID.randomUUID();
-        ResponseBarrier barrier = new ResponseBarrier();
-        barrier.setBarrierName("Barreira BR-287");
-        when(responseBarrierRepository.findByFocusResponseUuid(uuid)).thenReturn(List.of(barrier));
-        when(responseBarrierMapper.toDTO(barrier)).thenReturn(new ResponseBarrierDTO());
+        when(responseBarrierRepository.findByFocusResponseUuid(uuid))
+                .thenReturn(List.of(barrier("Barreira BR-287", cycle(1)), barrier("Barreira RS-124", cycle(2))));
 
-        List<ResponseBarrierDTO> barriers = barrierService.findByFocusResponseUuid(uuid);
+        List<ResponseBarrierDTO> barriers = realBarrierService().findByFocusResponseUuid(uuid);
 
-        assertEquals(1, barriers.size());
+        assertEquals(List.of("Barreira BR-287", "Barreira RS-124"),
+                barriers.stream().map(ResponseBarrierDTO::getBarrierName).toList());
+        assertEquals(List.of(1, 2), barriers.stream().map(ResponseBarrierDTO::getCycleNumber).toList(),
+                "the response-level view keeps each barrier's cycle");
     }
 
     @Test
     @DisplayName("CQ-RES-10 — Quais propriedades estão atribuídas a cada área operacional?")
     void cqRes10() {
-        UUID uuid = UUID.randomUUID();
-        SanitaryEventResponse response = mock(SanitaryEventResponse.class);
-        when(response.getIsActive()).thenReturn(true);
-        when(sanitaryEventResponseRepository.findByUuid(uuid)).thenReturn(Optional.of(response));
-        when(response.getId()).thenReturn(5L);
-        when(sanitaryAnalysisRepository.findAllocatedPremisesInTargetZones(5L))
-                .thenReturn(List.of(mock(br.com.pdsars.sigevs.dto.projection.PremiseProjection.class)));
+        ResponseArea area = new ResponseArea();
+        area.setAreaName("Setor Norte");
+        area.addPremise(areaPremise("SDA-001", false));
+        area.addPremise(areaPremise("SDA-002", false));
+        when(responseAreaRepository.findByTeamId(1L)).thenReturn(List.of(area));
 
-        var premises = eventActionsService.findAllocatedPremises(uuid);
+        List<AreaPremiseDTO> premises = realAreaService().findByTeamId(1L).get(0).getPremises();
 
-        assertEquals(1, premises.size());
-        verify(sanitaryAnalysisRepository).findAllocatedPremisesInTargetZones(5L);
+        assertEquals(List.of("SDA-001", "SDA-002"), premises.stream().map(AreaPremiseDTO::getPremiseCode).toList());
     }
 
     @Test
@@ -268,14 +360,20 @@ class ResponseCompetencyQuestionsTest {
     @DisplayName("CQ-RES-13 — Onde está localizado o posto de comando da resposta?")
     void cqRes13() {
         UUID uuid = UUID.randomUUID();
-        when(responseCommandPostRepository.findBySanitaryEventResponseUuid(uuid))
-                .thenReturn(Optional.of(new ResponseCommandPost()));
-        when(responseCommandPostMapper.toDto(any(ResponseCommandPost.class)))
-                .thenReturn(new ResponseCommandPostDTO());
+        ResponseCommandPost entity = new ResponseCommandPost();
+        entity.setName("Posto de Comando Montenegro");
+        entity.setAddress("Inspetoria Veterinaria de Montenegro");
+        entity.setLatitude(new java.math.BigDecimal("-29.6886"));
+        entity.setLongitude(new java.math.BigDecimal("-51.4611"));
+        when(responseCommandPostRepository.findBySanitaryEventResponseUuid(uuid)).thenReturn(Optional.of(entity));
 
-        ResponseCommandPostDTO post = commandPostService.findByFocusResponseUuid(uuid);
+        ResponseCommandPostService service = new ResponseCommandPostService(responseCommandPostRepository,
+                sanitaryEventResponseRepository, new ResponseCommandPostMapper(), sysEventLoggerService);
+        ResponseCommandPostDTO post = service.findByFocusResponseUuid(uuid);
 
-        assertNotNull(post);
+        assertEquals("Posto de Comando Montenegro", post.getName());
+        assertEquals(new java.math.BigDecimal("-29.6886"), post.getLatitude());
+        assertEquals(new java.math.BigDecimal("-51.4611"), post.getLongitude());
     }
 
     @Test

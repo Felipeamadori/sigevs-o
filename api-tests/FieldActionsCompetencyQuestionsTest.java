@@ -4,6 +4,14 @@ import br.com.pdsars.sigevs.dto.ResponseSubmissionsDTO;
 import br.com.pdsars.sigevs.dto.TempPremiseSubmissionDTO;
 import br.com.pdsars.sigevs.enums.SysEventType;
 import br.com.pdsars.sigevs.model.AreaPremise;
+import br.com.pdsars.sigevs.dto.AreaPremiseDTO;
+import br.com.pdsars.sigevs.mappers.AreaPremiseMapper;
+import br.com.pdsars.sigevs.mappers.ResponseAreaMapper;
+import br.com.pdsars.sigevs.model.ResponseArea;
+import br.com.pdsars.sigevs.model.registration.Endereco;
+import br.com.pdsars.sigevs.model.registration.Estabelecimento;
+import br.com.pdsars.sigevs.repository.SurveillanceCycleZoneRepository;
+import br.com.pdsars.sigevs.service.ResponseAreaService;
 import br.com.pdsars.sigevs.model.BarrierSubmission;
 import br.com.pdsars.sigevs.model.EventSystemLog;
 import br.com.pdsars.sigevs.model.registration.Usuario;
@@ -50,8 +58,9 @@ import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for the Field Actions subdomain competency questions
- * (CQ-CAM-01..06). One test per competency question; all collaborators are
- * mocked (no database).
+ * (CQ-CAM-01..06). One test per competency question; repositories and external services are
+ * mocked (no database); mappers are the real ones wherever the answer depends
+ * on what they expose.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -86,30 +95,47 @@ class FieldActionsCompetencyQuestionsTest {
         return response;
     }
 
+    private static AreaPremise areaPremise(String code, boolean completed) {
+        Estabelecimento premise = new Estabelecimento();
+        premise.setCodigoEstabelecimento(code);
+        premise.setEndereco(new Endereco());
+        AreaPremise areaPremise = new AreaPremise();
+        areaPremise.setPremise(premise);
+        areaPremise.setIsCompleted(completed);
+        return areaPremise;
+    }
+
     @Test
     @DisplayName("CQ-CAM-01 — Quais propriedades em uma área já foram visitadas e qual está pendente?")
     void cqCam01() {
-        activeResponse();
-        when(sanitaryAnalysisRepository.findAllocatedPremisesInTargetZones(5L))
-                .thenReturn(List.of(
-                        mock(br.com.pdsars.sigevs.dto.projection.PremiseProjection.class),
-                        mock(br.com.pdsars.sigevs.dto.projection.PremiseProjection.class)));
+        ResponseArea area = new ResponseArea();
+        area.setAreaName("Setor Norte");
+        area.addPremise(areaPremise("SDA-001", true));
+        area.addPremise(areaPremise("SDA-002", false));
+        area.addPremise(areaPremise("SDA-003", true));
+        when(responseAreaRepository.findByTeamId(1L)).thenReturn(List.of(area));
 
-        var premises = eventActionsService.findAllocatedPremises(RESPONSE_UUID);
+        ResponseAreaService areaService = new ResponseAreaService(responseAreaRepository, responseTeamRepository,
+                estabelecimentoRepository, new ResponseAreaMapper(new AreaPremiseMapper()),
+                mock(SysEventLoggerService.class), premiseSubmissionRepository,
+                mock(SurveillanceCycleZoneRepository.class));
+        List<AreaPremiseDTO> premises = areaService.findByTeamId(1L).get(0).getPremises();
 
-        assertEquals(2, premises.size(),
-                "allocated premises carry the visit status (visited / pending)");
+        assertEquals(List.of("SDA-001", "SDA-003"), premises.stream()
+                .filter(AreaPremiseDTO::getIsCompleted).map(AreaPremiseDTO::getPremiseCode).toList(), "visited");
+        assertEquals(List.of("SDA-002"), premises.stream()
+                .filter(p -> !p.getIsCompleted()).map(AreaPremiseDTO::getPremiseCode).toList(), "pending");
     }
 
     @Test
     @DisplayName("CQ-CAM-02 — Qual o status de conclusão da visita a cada propriedade?")
     void cqCam02() {
         AreaPremise premise = new AreaPremise();
-        premise.setIsCompleted(true);
+        premise.setIsCompleted(false);
         when(areaPremiseRepository.findById(1L)).thenReturn(Optional.of(premise));
 
         eventActionsService.completePremiseVisit(1L);
-        assertTrue(premise.getIsCompleted());
+        assertTrue(premise.getIsCompleted(), "pending -> completed");
 
         eventActionsService.reopenPremiseVisit(1L);
         assertFalse(premise.getIsCompleted(), "visitaConcluida toggles: complete and reopen");

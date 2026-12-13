@@ -47,6 +47,15 @@ import org.mockito.junit.jupiter.MockitoSettings;
 import org.mockito.quality.Strictness;
 import org.springframework.data.domain.PageImpl;
 
+import br.com.pdsars.sigevs.dto.AnalysisTargetDTO;
+import br.com.pdsars.sigevs.records.SanitaryAnalysisListDTO;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.CriteriaQuery;
+import jakarta.persistence.criteria.Path;
+import jakarta.persistence.criteria.Root;
+import org.mockito.ArgumentCaptor;
+import org.springframework.data.jpa.domain.Specification;
+
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
@@ -55,12 +64,15 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 
 /**
  * Unit tests for the Sanitary Investigation subdomain competency questions
- * (CQ-INV-01..09). One test per competency question; all collaborators are
- * mocked (no database).
+ * (CQ-INV-01..09). One test per competency question; repositories and external services are
+ * mocked (no database); mappers are the real ones wherever the answer depends
+ * on what they expose.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -100,7 +112,8 @@ class InvestigationCompetencyQuestionsTest {
     @Test
     @DisplayName("CQ-INV-01 — Quais propriedades estão dentro do raio de vigilância de um foco ativo?")
     void cqInv01() {
-        // focus at these coordinates; two premises, one inside the 3 km radius
+        // focus at these coordinates; the radius filter (3 km -> 3000 m) is delegated to the
+        // repository query, and the service computes the haversine distance of each premise
         Estabelecimento foco = estabelecimentoAt("-29.6886", "-51.4611");
         Estabelecimento vizinho = estabelecimentoAt("-29.6800", "-51.4500");
         when(estabelecimentoRepository.findAtivosByRadius(-29.6886, -51.4611, 3000.0))
@@ -119,7 +132,8 @@ class InvestigationCompetencyQuestionsTest {
         assertNotNull(result.get(0).getDistancia());
         assertTrue(result.get(0).getDistancia() < result.get(1).getDistancia(),
                 "haversine distance must be computed and grow with separation");
-        assertTrue(result.get(0).getDistancia() < 100.0, "the focus itself is ~0 km away");
+        assertTrue(result.get(0).getDistancia() < 1.0, "the focus itself is at ~0 m");
+        assertEquals(1400.0, result.get(1).getDistancia(), 100.0, "the neighbour is ~1.4 km away (meters)");
     }
 
     @Test
@@ -159,35 +173,85 @@ class InvestigationCompetencyQuestionsTest {
         verify(movimentacaoAvesViewRepository).findByFilters(any(), any(), any(), any(), any());
     }
 
+    // ---- movement scenario: SDA-A (investigated) -> SDA-B -> SDA-C ----
+
+    private static AnalysisTargetDTO targetFor(String premiseCode) {
+        AnalysisTargetDTO target = new AnalysisTargetDTO();
+        target.setPremiseCode(premiseCode);
+        return target;
+    }
+
+    private static MovementDTO movement(String origin, String destination) {
+        MovementDTO movement = new MovementDTO();
+        movement.setOriginPremiseCode(origin);
+        movement.setDestinationPremiseCode(destination);
+        return movement;
+    }
+
+    /** Municipality of each registered premise (kept in the address in the real registry). */
+    private final java.util.Map<String, String> cityByCode = new java.util.HashMap<>();
+
+    private Estabelecimento registered(String code, String razaoSocial, String cidade) {
+        Estabelecimento estabelecimento = new Estabelecimento();
+        estabelecimento.setCodigoEstabelecimento(code);
+        estabelecimento.setNomeEstabelecimento(razaoSocial);
+        cityByCode.put(code, cidade);
+        return estabelecimento;
+    }
+
+    /** Stubs the direct-contact query of a target and the registry lookup of the premises involved. */
+    private List<MovementDTO> directContacts(String targetCode, MovementDTO... movements) {
+        List<AnalysisTargetDTO> targetDTOs = List.of(targetFor(targetCode));
+        List<AnalysisTarget> targets = List.of(new AnalysisTarget());
+        when(sanitaryAnalysisMapper.toTargetEntityList(targetDTOs)).thenReturn(targets);
+        when(sanitaryAnalysisRepository.findMovementsByTargets(eq(targets), any()))
+                .thenReturn(List.of(movements));
+        return sanitaryAnalysisService.findMovementsForAnalysis(targetDTOs, null);
+    }
+
+    private void registry(Estabelecimento... premises) {
+        when(estabelecimentoRepository.findAllByCodigoEstabelecimentoIn(anyList())).thenReturn(List.of(premises));
+        when(premiseMapper.toDto(any(Estabelecimento.class))).thenAnswer(invocation -> {
+            Estabelecimento e = invocation.getArgument(0);
+            PremiseDTO dto = new PremiseDTO();
+            dto.setCodigoSda(e.getCodigoEstabelecimento());
+            dto.setRazaoSocial(e.getNomeEstabelecimento());
+            dto.setCidade(cityByCode.get(e.getCodigoEstabelecimento()));
+            return dto;
+        });
+    }
+
     @Test
     @DisplayName("CQ-INV-04 — Quais propriedades tiveram contato direto com uma propriedade investigada?")
     void cqInv04() {
-        // a movement record identifies origin and destination premises/municipalities
-        MovimentacaoAvesView movimentacao = new MovimentacaoAvesView();
-        movimentacao.setMunicipioOrigem("Montenegro");
-        movimentacao.setMunicipioDestino("Tres Coroas");
+        registry(registered("SDA-A", "Granja Investigada", "Montenegro"),
+                registered("SDA-B", "Granja Destino", "Tres Coroas"));
 
-        assertEquals("Montenegro", movimentacao.getMunicipioOrigem());
-        assertEquals("Tres Coroas", movimentacao.getMunicipioDestino());
-        assertNotEquals(movimentacao.getMunicipioOrigem(), movimentacao.getMunicipioDestino(),
-                "a direct contact exists when origin and destination differ");
+        List<MovementDTO> contacts = directContacts("SDA-A", movement("SDA-A", "SDA-B"));
+
+        assertEquals(1, contacts.size());
+        PremiseDTO contact = contacts.get(0).getDestinationPremise();
+        assertEquals("SDA-B", contact.getCodigoSda(), "the destination of a GTA from the target is a direct contact");
+        assertEquals("Granja Destino", contact.getRazaoSocial(), "the contact is enriched with registry data");
+        assertEquals("Tres Coroas", contact.getCidade());
     }
 
     @Test
     @DisplayName("CQ-INV-05 — Quais propriedades tiveram contato indireto (cadeia de movimentações)?")
     void cqInv05() {
-        MovimentacaoAvesView first = new MovimentacaoAvesView();
-        first.setMunicipioOrigem("Montenegro");
-        first.setMunicipioDestino("Tres Coroas");
+        registry(registered("SDA-A", "Granja Investigada", "Montenegro"),
+                registered("SDA-B", "Granja Intermediaria", "Tres Coroas"),
+                registered("SDA-C", "Granja Final", "Encantado"));
 
-        MovimentacaoAvesView second = new MovimentacaoAvesView();
-        second.setMunicipioOrigem("Tres Coroas");
-        second.setMunicipioDestino("Encantado");
+        // the chain is followed by re-applying the direct-contact query to each contact found
+        List<MovementDTO> firstHop = directContacts("SDA-A", movement("SDA-A", "SDA-B"));
+        String intermediate = firstHop.get(0).getDestinationPremise().getCodigoSda();
+        List<MovementDTO> secondHop = directContacts(intermediate, movement("SDA-B", "SDA-C"));
 
-        // indirect contact: the destination of the first hop is the origin of the next
-        assertEquals(first.getMunicipioDestino(), second.getMunicipioOrigem());
-        assertNotEquals("Montenegro", second.getMunicipioDestino(),
-                "the indirect contact is one hop beyond the direct chain");
+        assertEquals("SDA-B", intermediate);
+        assertEquals("SDA-C", secondHop.get(0).getDestinationPremise().getCodigoSda(),
+                "SDA-C is an indirect contact of SDA-A through SDA-B");
+        assertEquals("Encantado", secondHop.get(0).getDestinationPremise().getCidade());
     }
 
     @Test
@@ -213,28 +277,76 @@ class InvestigationCompetencyQuestionsTest {
     @Test
     @DisplayName("CQ-INV-07 — Quais análises sanitárias estão ativas?")
     void cqInv07() {
-        UUID uuid = UUID.randomUUID();
         br.com.pdsars.sigevs.model.SanitaryAnalysis analysis = new br.com.pdsars.sigevs.model.SanitaryAnalysis();
         analysis.setAnalysisName("Investigacao HPAI");
         analysis.setIsActive(true);
-        when(sanitaryAnalysisRepository.findByUuid(uuid)).thenReturn(Optional.of(analysis));
-        when(sanitaryAnalysisMapper.toDTO(analysis)).thenReturn(new SanitaryAnalysisDTO());
+        SanitaryAnalysisListDTO listed = new SanitaryAnalysisListDTO(null, "Investigacao HPAI", null, 0L, null, null, false);
+        when(sanitaryAnalysisRepository.findAll(any(Specification.class))).thenReturn(List.of(analysis));
+        when(sanitaryAnalysisMapper.toListDTO(analysis)).thenReturn(listed);
 
-        SanitaryAnalysisDTO result = sanitaryAnalysisService.findByUuid(uuid);
+        List<SanitaryAnalysisListDTO> result = sanitaryAnalysisService.findAll();
 
-        assertNotNull(result);
-        assertTrue(analysis.getIsActive(), "the investigation status is answered by isActive");
+        assertEquals(List.of(listed), result);
+
+        // the specification handed to the repository filters on isActive = true
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Specification<br.com.pdsars.sigevs.model.SanitaryAnalysis>> spec =
+                ArgumentCaptor.forClass(Specification.class);
+        verify(sanitaryAnalysisRepository).findAll(spec.capture());
+        @SuppressWarnings("unchecked")
+        Root<br.com.pdsars.sigevs.model.SanitaryAnalysis> root = mock(Root.class);
+        Path<Object> isActive = mock(Path.class);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        doReturn(isActive).when(root).get("isActive");
+        spec.getValue().toPredicate(root, mock(CriteriaQuery.class), cb);
+        verify(cb).isTrue(any());
+        verify(root).get("isActive");
+    }
+
+    private static AffectedArea municipality(Long id, String name) {
+        AffectedArea area = new AffectedArea(id, name);
+        area.setShape(java.util.Map.of(
+                "type", "Feature",
+                "geometry", java.util.Map.of(
+                        "type", "Polygon",
+                        "coordinates", List.of(List.of(
+                                List.of(-51.50, -29.70), List.of(-51.40, -29.70),
+                                List.of(-51.40, -29.60), List.of(-51.50, -29.70))))));
+        return area;
     }
 
     @Test
     @DisplayName("CQ-INV-08 — Quais municípios estão na área afetada de uma investigação?")
     void cqInv08() {
-        AffectedArea area = new AffectedArea();
-        when(affectedAreaRepository.findById(1L)).thenReturn(Optional.of(area));
+        // the investigation targets reference municipalities (affected areas) by id
+        AnalysisTargetDTO montenegro = new AnalysisTargetDTO();
+        montenegro.setAffectedAreaId(10L);
+        AnalysisTargetDTO paresi = new AnalysisTargetDTO();
+        paresi.setAffectedAreaId(11L);
+        AnalysisTargetDTO repeated = new AnalysisTargetDTO();
+        repeated.setAffectedAreaId(10L);
+        SanitaryAnalysisDTO dto = new SanitaryAnalysisDTO();
+        dto.setTargets(List.of(montenegro, paresi, repeated));
 
+        br.com.pdsars.sigevs.model.SanitaryAnalysis analysis = new br.com.pdsars.sigevs.model.SanitaryAnalysis();
+        when(usuarioService.getCurrentUserId()).thenReturn(1);
+        when(sanitaryAnalysisRepository.findAll(any(Specification.class))).thenReturn(List.of(analysis));
+        when(sanitaryAnalysisMapper.toDTO(analysis)).thenReturn(dto);
+        when(affectedAreaRepository.findAllById(anyList()))
+                .thenReturn(List.of(municipality(10L, "Montenegro"), municipality(11L, "Pareci Novo")));
+
+        List<SanitaryAnalysisDTO> result = sanitaryAnalysisService.findAllByUser();
+
+        // each municipality of the affected area is resolved once, without duplicates,
+        // and drawn as an infected zone of the investigation
+        verify(affectedAreaRepository).findAllById(List.of(10L, 11L));
+        var zones = result.get(0).getTemporaryZones();
+        assertEquals(2, zones.size());
+        assertTrue(zones.stream().allMatch(z -> z.getZone() == ZoneType.INFECTED));
+        assertTrue(zones.stream().allMatch(z -> z.getBoundaryPoints().getCoordinates() != null));
         AffectedAreaService service = new AffectedAreaService(affectedAreaRepository);
-
-        assertSame(area, service.findById(1L));
+        assertEquals(List.of("Montenegro", "Pareci Novo"),
+                service.findAllByIds(List.of(10L, 11L)).stream().map(AffectedArea::getName).toList());
     }
 
     @Test

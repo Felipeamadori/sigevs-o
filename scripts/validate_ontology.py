@@ -102,15 +102,15 @@ ex:FocoHPAI a sigevs:AlvoInvestigacao ;
 
 ex:ZonaPerifocal a sigevs:ZonaControleInvestigacao ;
     sigevs:tipoZona "INFECTED" ;
-    sigevs:raio 3.0 .
+    sigevs:raio 3.0e0 .
 
 ex:ZonaVigilancia a sigevs:ZonaControleInvestigacao ;
     sigevs:tipoZona "BUFFER" ;
-    sigevs:raio 10.0 .
+    sigevs:raio 10.0e0 .
 
 ex:ZonaProtecao a sigevs:ZonaControleInvestigacao ;
     sigevs:tipoZona "SURVEILLANCE" ;
-    sigevs:raio 15.0 .
+    sigevs:raio 15.0e0 .
 
 # Sanitary response -------------------------------------------------------
 ex:RespostaMontenegro a sigevs:RespostaSanitaria ;
@@ -347,19 +347,22 @@ def reason(populated: Graph, gufo_path, gufo_url: str, verbose: bool = True):
         merged_file = workdir / "sigevs-merged.owl"
         merged.serialize(merged_file, format="xml")
 
-        onto = get_ontology(merged_file.name).load()
+        # A fresh World per run: reusing owlready2's default world would carry
+        # facts from a previous reasoning run into this one (e.g. into the
+        # negative test), so each check must start from a clean state.
+        world = owlready2.World()
+        onto = world.get_ontology(merged_file.name).load()
         buffer = io.StringIO()
         consistent = True
         with contextlib.redirect_stdout(buffer), contextlib.redirect_stderr(buffer):
             logging.getLogger("owlready2").setLevel(logging.ERROR)
             try:
-                with onto:
-                    sync_reasoner_hermit(infer_property_values=False)
+                sync_reasoner_hermit(world, infer_property_values=False)
             except OwlReadyInconsistentOntologyError:
                 consistent = False
         if not consistent and verbose:
             print(buffer.getvalue())
-        unsat = sorted(cls.name for cls in onto.inconsistent_classes())
+        unsat = sorted(cls.name for cls in world.inconsistent_classes())
         return onto, consistent, unsat, patched, gufo_loaded
     except Exception as exc:  # noqa: BLE001
         print(f"[error] reasoning failed: {type(exc).__name__}: {exc}")

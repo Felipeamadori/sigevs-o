@@ -117,11 +117,11 @@ ex:AreaAfetada1 a sigevs:AreaAfetada ;
     sigevs:geometriaAreaAfetada "POLYGON((-51.5 -29.7,-51.4 -29.7,-51.4 -29.6,-51.5 -29.6,-51.5 -29.7))" .
 
 ex:ZonaPerifocal a sigevs:ZonaControleInvestigacao ;
-    sigevs:tipoZona "INFECTED" ; sigevs:raio 3.0 .
+    sigevs:tipoZona "INFECTED" ; sigevs:raio 3.0e0 .
 ex:ZonaVigilancia a sigevs:ZonaControleInvestigacao ;
-    sigevs:tipoZona "BUFFER" ; sigevs:raio 10.0 .
+    sigevs:tipoZona "BUFFER" ; sigevs:raio 10.0e0 .
 ex:ZonaProtecao a sigevs:ZonaControleInvestigacao ;
-    sigevs:tipoZona "SURVEILLANCE" ; sigevs:raio 15.0 .
+    sigevs:tipoZona "SURVEILLANCE" ; sigevs:raio 15.0e0 .
 
 ex:E1 sigevs:alvoInvestigacaoHasZonaControleInvestigacao
     ex:ZonaPerifocal, ex:ZonaVigilancia, ex:ZonaProtecao .

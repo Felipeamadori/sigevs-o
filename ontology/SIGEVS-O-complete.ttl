@@ -1147,9 +1147,11 @@
             ]
         )
     ] ;
+    # areaDoCiclo goes from the area to its cycle (area -> zone -> cycle), so
+    # the areas of a cycle are reached through its inverse.
     rdfs:subClassOf [
         a owl:Restriction ;
-        owl:onProperty :areaDoCiclo ;
+        owl:onProperty [ owl:inverseOf :areaDoCiclo ] ;
         owl:allValuesFrom :AreaConcluida
     ] ;
     rdfs:label "Closed Surveillance Cycle"@en, "Ciclo de Vigilancia Fechado"@pt .

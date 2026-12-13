@@ -58,6 +58,8 @@ def contar(caminho):
             # expressão do axioma que os contém (equivalentClass/subClassOf)
             if p in {OWL.oneOf, OWL.unionOf, OWL.intersectionOf} and isinstance(s, BNode):
                 continue  # contabilizados junto com o axioma que referencia o bnode
+            if p == OWL.inverseOf and isinstance(s, BNode):
+                continue  # inversa anônima (ObjectInverseOf): expressão, não axioma
             logicos += 1
             k = str(p).split("#")[-1]
             detalhe[k] = detalhe.get(k, 0) + 1

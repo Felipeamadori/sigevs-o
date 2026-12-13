@@ -43,7 +43,9 @@ import static org.mockito.Mockito.*;
 /**
  * Unit tests for the Core subdomain competency questions (CQ-CORE-01..07).
  *
- * One test per competency question; all collaborators are mocked (no database).
+ * One test per competency question; repositories and external services are
+ * mocked (no database); mappers are the real ones wherever the answer depends
+ * on what they expose.
  */
 @ExtendWith(MockitoExtension.class)
 @MockitoSettings(strictness = Strictness.LENIENT)
@@ -60,6 +62,18 @@ class CoreCompetencyQuestionsTest {
 
     private PremiseService premiseService() {
         return new PremiseService(estabelecimentoRepository, premiseMapper, sysEventLoggerService);
+    }
+
+    private UsuarioService usuarioService() {
+        return new UsuarioService(usuarioRepository, keycloakUserService, moduloRepository);
+    }
+
+    private static Modulo modulo(int id, String chave, String nome) {
+        Modulo modulo = new Modulo();
+        modulo.setIdModulo(id);
+        modulo.setChave(chave);
+        modulo.setNome(nome);
+        return modulo;
     }
 
     private Estabelecimento estabelecimento() {
@@ -131,13 +145,16 @@ class CoreCompetencyQuestionsTest {
         Usuario usuario = new Usuario();
         usuario.setIdUsuario(1);
         usuario.setNome("Maria Silva");
+        usuario.setEmail("maria.silva@example.org");
+        usuario.setAtivo(true);
         when(usuarioRepository.findById(1)).thenReturn(java.util.Optional.of(usuario));
 
-        UsuarioService usuarioService = new UsuarioService(
-                usuarioRepository, keycloakUserService, moduloRepository);
-        UsuarioDTO dto = usuarioService.findById(1L);
+        UsuarioDTO dto = usuarioService().findById(1L);
 
-        assertNotNull(dto);
+        assertEquals(1L, dto.getId());
+        assertEquals("Maria Silva", dto.getNome());
+        assertEquals("maria.silva@example.org", dto.getEmail());
+        assertTrue(dto.getAtivo(), "an active professional of the veterinary service");
     }
 
     @Test
@@ -172,17 +189,23 @@ class CoreCompetencyQuestionsTest {
     @Test
     @DisplayName("CQ-CORE-07 — Quais módulos/perfis do sistema um profissional pode acessar?")
     void cqCore07() {
-        Modulo cadastros = new Modulo();
-        cadastros.setIdModulo(1);
-        cadastros.setNome("Cadastro");
-        Modulo spread = new Modulo();
-        spread.setIdModulo(2);
-        spread.setNome("Spread");
-        when(moduloRepository.findAll(any(Sort.class))).thenReturn(List.of(cadastros, spread));
+        Modulo cadastros = modulo(1, "cadastros", "Cadastro");
+        Modulo spread = modulo(2, "spread", "Spread");
+        Modulo sigevs = modulo(3, "sigevs", "SIGEVS");
+        when(moduloRepository.findAll(any(Sort.class))).thenReturn(List.of(cadastros, sigevs, spread));
 
-        ModuloService moduloService = new ModuloService(moduloRepository);
-        List<ModuloDTO> modulos = moduloService.findAllAvailable();
+        // the professional is granted two of the three modules
+        Usuario usuario = new Usuario();
+        usuario.setIdUsuario(1);
+        usuario.setNome("Maria Silva");
+        usuario.setModulos(new java.util.LinkedHashSet<>(List.of(cadastros, sigevs)));
+        when(usuarioRepository.findById(1)).thenReturn(java.util.Optional.of(usuario));
 
-        assertEquals(2, modulos.size());
+        List<ModuloDTO> available = new ModuloService(moduloRepository).findAllAvailable();
+        UsuarioDTO dto = usuarioService().findById(1L);
+
+        assertEquals(List.of("cadastros", "sigevs", "spread"), available.stream().map(ModuloDTO::getChave).toList());
+        assertEquals(java.util.Set.of("cadastros", "sigevs"), java.util.Set.copyOf(dto.getModulos()),
+                "only the modules granted to the professional are exposed");
     }
 }

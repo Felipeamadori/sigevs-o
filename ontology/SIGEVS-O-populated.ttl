@@ -45,7 +45,7 @@ sigevs:CicloFechado a owl:Class ;
         "Ciclo de Vigilancia Fechado"@pt ;
     rdfs:subClassOf [ a owl:Restriction ;
             owl:allValuesFrom sigevs:AreaConcluida ;
-            owl:onProperty sigevs:areaDoCiclo ] ;
+            owl:onProperty [ owl:inverseOf sigevs:areaDoCiclo ] ] ;
     owl:equivalentClass [ a owl:Class ;
             owl:intersectionOf ( sigevs:CicloVigilancia [ a owl:Restriction ;
                         owl:hasValue true ;
@@ -682,15 +682,15 @@ ex:PostoComando1 a sigevs:PostoComando ;
     sigevs:postoDaResposta ex:RespostaMontenegro .
 
 ex:ZonaPerifocal a sigevs:ZonaControleInvestigacao ;
-    sigevs:raio 3.0 ;
+    sigevs:raio 3e+00 ;
     sigevs:tipoZona "INFECTED" .
 
 ex:ZonaProtecao a sigevs:ZonaControleInvestigacao ;
-    sigevs:raio 15.0 ;
+    sigevs:raio 1.5e+01 ;
     sigevs:tipoZona "SURVEILLANCE" .
 
 ex:ZonaVigilancia a sigevs:ZonaControleInvestigacao ;
-    sigevs:raio 10.0 ;
+    sigevs:raio 1e+01 ;
     sigevs:tipoZona "BUFFER" .
 
 sigevs:Aloca a owl:ObjectProperty ;
